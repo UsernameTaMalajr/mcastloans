@@ -185,20 +185,44 @@ class _LoanDeskState extends State<LoanDesk> {
   Widget build(BuildContext context) {
     final title = screen == 0 ? 'Catalogue' : 'Loans';
     return Scaffold(
-      appBar: AppBar(title: Text('$title · Version 1')),
-      body: screen == 0 ? buildCatalogue() : buildLoans(),
-
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: screen,
-        onDestinationSelected: (value) => setState(() => screen = value),
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.inventory_2),
-            label: 'Catalogue',
+      appBar: AppBar(title: Text(title)),
+      drawer: Drawer(
+        child: SafeArea(
+          child: Column(
+            children: [
+              const DrawerHeader(
+                child: Text(
+                  'MCAST Loans',
+                  style: TextStyle(
+                    fontSize: 24,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.white,
+                  ),
+                ),
+              ),
+              ListTile(
+                leading: const Icon(Icons.inventory_2),
+                title: const Text('Catalogue'),
+                selected: screen == 0,
+                onTap: () {
+                  setState(() => screen = 0);
+                  Navigator.pop(context);
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.schedule),
+                title: const Text('Loans'),
+                selected: screen == 1,
+                onTap: () {
+                  setState(() => screen = 1);
+                  Navigator.pop(context);
+                },
+              ),
+            ],
           ),
-          NavigationDestination(icon: Icon(Icons.schedule), label: 'Loans'),
-        ],
+        ),
       ),
+      body: screen == 0 ? buildCatalogue() : buildLoans(),
     );
   }
 
