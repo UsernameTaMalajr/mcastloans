@@ -127,6 +127,47 @@ class _LoanDeskState extends State<LoanDesk> {
     await save([...loans, loan]);
   }
 
+  void addUser() {
+    String name = '';
+    int id = 1;
+
+    //getting the highest id in users and incrementing it for a unique id
+    for (var user in users) {
+      int userId = int.parse(user.id.replaceFirst('STN-', ''));
+
+      if (userId >= id) {
+        id = userId + 1;
+      }
+    }
+
+    String generatedId = 'STN-$id';
+
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Add user'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              decoration: const InputDecoration(labelText: 'Name'),
+              onChanged: (value) => name = value,
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              setState(() => users.add(User(id: generatedId, name: name))); //add the name and id to users
+              Navigator.pop(context);
+            },
+            child: const Text('Add'),
+          ),
+        ],
+      ),
+    );
+  }
+
   bool isOnLoan(String itemId) => loans.any((loan) => loan.itemId == itemId);
 
   Future<void> returnLoan(Loan loan) async {
@@ -212,7 +253,7 @@ class _LoanDeskState extends State<LoanDesk> {
         Padding(
           padding: const EdgeInsets.all(12),
           child: ElevatedButton(
-            onPressed: () {},
+            onPressed: addUser,
             child: const Text('Add user'),
           ),
         ),
