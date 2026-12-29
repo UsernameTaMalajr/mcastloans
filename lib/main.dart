@@ -69,11 +69,14 @@ class _LoanDeskState extends State<LoanDesk> {
     try {
       final openedJSON = await JSONLoadSave.open();
       final savedLoans = await openedJSON.read();
+      final savedUsers = await openedJSON.readUsers();
+
       if (!mounted) return;
       setState(() {
         jsonLoadSave = openedJSON;
         print(savedLoans);
         loans = savedLoans;
+        users = savedUsers;
       });
     } catch (e) {
       print('Error saving loans: $e');

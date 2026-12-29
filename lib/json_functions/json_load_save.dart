@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:equipment_loan_v1_starter_app/model/loan.dart';
+import 'package:equipment_loan_v1_starter_app/model/user.dart';
 import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 
@@ -26,6 +27,15 @@ class JSONLoadSave {
     final entries = document['activeLoans'] as List<dynamic>;
     return entries
         .map((entry) => Loan.fromJson(entry as Map<String, dynamic>))
+        .toList();
+  }
+
+  Future<List<User>> readUsers() async {
+    final document =
+        jsonDecode(await file.readAsString()) as Map<String, dynamic>;
+    final entries = document['users'] as List<dynamic>;
+    return entries
+        .map((entry) => User.fromJson(entry as Map<String, dynamic>))
         .toList();
   }
 
