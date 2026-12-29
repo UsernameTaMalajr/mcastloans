@@ -1,5 +1,6 @@
 import 'package:equipment_loan_v1_starter_app/json_functions/json_load_save.dart';
 import 'package:equipment_loan_v1_starter_app/model/loan.dart';
+import 'package:equipment_loan_v1_starter_app/model/user.dart';
 import 'package:material_ui/material_ui.dart';
 
 var equipment = <String, String>{
@@ -50,6 +51,7 @@ class _LoanDeskState extends State<LoanDesk> {
   JSONLoadSave? jsonLoadSave;
   bool saving = false;
   List<Loan> loans = [];
+  List<User> users = [];
 
   @override
   void initState() {
@@ -181,9 +183,60 @@ class _LoanDeskState extends State<LoanDesk> {
     );
   }
 
+  Widget buildUsers() {
+    if (users.isEmpty) {
+      return const Center(child: Text('No registered users'));
+    }
+
+    return ListView.builder(
+      itemCount: users.length,
+      padding: const EdgeInsets.all(12),
+      itemBuilder: (context, index) {
+        var user = users[index];
+
+        return Card(
+          child: ListTile(
+            leading: const Icon(Icons.person),
+            title: Text(user.name),
+            subtitle: Text(user.id),
+          ),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final title = screen == 0 ? 'Catalogue' : 'Loans';
+    String title;
+    Widget body;
+
+    switch (screen) {
+      case 0:
+        title = 'Catalogue';
+        break;
+      case 1:
+        title = 'Loans';
+        break;
+      case 2:
+        title = 'Users';
+        break;
+      default:
+        title = 'Catalogue';
+    }
+
+    switch (screen) {
+      case 0:
+        body = buildCatalogue();
+        break;
+      case 1:
+        body = buildLoans();
+        break;
+      case 2:
+        body = buildUsers();
+        break;
+      default:
+        body = buildCatalogue();
+    }
     return Scaffold(
       appBar: AppBar(title: Text(title)),
       drawer: Drawer(
@@ -218,11 +271,20 @@ class _LoanDeskState extends State<LoanDesk> {
                   Navigator.pop(context);
                 },
               ),
+              ListTile(
+                leading: const Icon(Icons.person),
+                title: const Text('Users'),
+                selected: screen == 2,
+                onTap: () {
+                  setState(() => screen = 2);
+                  Navigator.pop(context);
+                },
+              ),
             ],
           ),
         ),
       ),
-      body: screen == 0 ? buildCatalogue() : buildLoans(),
+      body: body,
     );
   }
 
