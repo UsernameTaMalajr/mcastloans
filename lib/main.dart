@@ -183,25 +183,37 @@ class _LoanDeskState extends State<LoanDesk> {
     );
   }
 
+  //builds the users screen with the add users button  
   Widget buildUsers() {
-    if (users.isEmpty) {
-      return const Center(child: Text('No registered users'));
-    }
+    return Column(
+      children: [
+        Expanded(
+          child: users.isEmpty
+              ? const Center(child: Text('No registered users'))
+              : ListView.builder(
+                  itemCount: users.length,
+                  padding: const EdgeInsets.all(12),
+                  itemBuilder: (context, index) {
+                    var user = users[index];
 
-    return ListView.builder(
-      itemCount: users.length,
-      padding: const EdgeInsets.all(12),
-      itemBuilder: (context, index) {
-        var user = users[index];
-
-        return Card(
-          child: ListTile(
-            leading: const Icon(Icons.person),
-            title: Text(user.name),
-            subtitle: Text(user.id),
+                    return Card(
+                      child: ListTile(
+                        leading: const Icon(Icons.person),
+                        title: Text(user.name),
+                        subtitle: Text(user.id),
+                      ),
+                    );
+                  },
+                ),
+        ),
+        Padding(
+          padding: const EdgeInsets.all(12),
+          child: ElevatedButton(
+            onPressed: () {},
+            child: const Text('Add user'),
           ),
-        );
-      },
+        ),
+      ],
     );
   }
 
