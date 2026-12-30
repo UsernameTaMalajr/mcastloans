@@ -33,7 +33,7 @@ class JSONLoadSave {
   Future<List<User>> readUsers() async {
     final document =
         jsonDecode(await file.readAsString()) as Map<String, dynamic>;
-    final entries = document['users'] as List<dynamic>;
+    final entries = document['users'] as List<dynamic>? ?? []; //just incase there are no users
     return entries
         .map((entry) => User.fromJson(entry as Map<String, dynamic>))
         .toList();

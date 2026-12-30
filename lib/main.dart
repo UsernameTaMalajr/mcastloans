@@ -116,11 +116,12 @@ class _LoanDeskState extends State<LoanDesk> {
     }
   }
 
-  Future<void> borrow(String itemId) async {
+  Future<void> borrow(String itemId, String userId) async {
     // if (saving || isOnLoan(itemId)) return;
     final borrowedDateTime = DateTime.now();
     final loan = Loan(
       itemId: itemId,
+      userId: userId,
       borrowedDateTime: borrowedDateTime,
       dueDateTime: borrowedDateTime.add(const Duration(hours: 48)),
     );
@@ -168,6 +169,57 @@ class _LoanDeskState extends State<LoanDesk> {
     );
   }
 
+  void borrowDialog(String itemId) {
+    User? selectedUser;
+
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('Borrow ${equipment[itemId]}'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            DropdownButtonFormField<User>(
+              decoration: const InputDecoration(
+                labelText: 'Select user',
+              ),
+              items: users.map((user) {
+                return DropdownMenuItem(
+                  value: user,
+                  child: Text('${user.name} - ${user.id}'),
+                );
+              }).toList(),
+              onChanged: (value) => selectedUser = value,
+            ),
+            Padding(
+              padding: EdgeInsets.fromLTRB(12,30,12,12),
+              child: ElevatedButton.icon(
+                onPressed: () {},
+                icon: const Icon(Icons.camera_alt),
+                label: const Text('Take photo'),
+              ),
+            )    
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () {
+              if (selectedUser == null) return;
+
+              borrow(itemId, selectedUser!.id);
+              Navigator.pop(context);
+            },
+            child: const Text('Borrow'),
+          ),
+        ],
+      ),
+    );
+  }
+
   bool isOnLoan(String itemId) => loans.any((loan) => loan.itemId == itemId);
 
   Future<void> returnLoan(Loan loan) async {
@@ -195,7 +247,7 @@ class _LoanDeskState extends State<LoanDesk> {
             trailing: TextButton(
               onPressed: saving || jsonLoadSave == null || isOnLoan(item.key)
                   ? null
-                  : () => borrow(item.key),
+                  : () => borrowDialog(item.key),
               child: const Text('Borrow'),
             ),
           ),
