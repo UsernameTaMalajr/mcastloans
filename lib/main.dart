@@ -1,3 +1,5 @@
+import 'dart:ffi';
+
 import 'package:equipment_loan_v1_starter_app/json_functions/json_load_save.dart';
 import 'package:equipment_loan_v1_starter_app/model/loan.dart';
 import 'package:equipment_loan_v1_starter_app/model/user.dart';
@@ -67,9 +69,16 @@ class _LoanDeskState extends State<LoanDesk> {
 
   Future<void> load() async {
     try {
+      print('Opening JSON file...');
       final openedJSON = await JSONLoadSave.open();
+
+      print('Reading loans...');
       final savedLoans = await openedJSON.read();
+      print('Loans loaded: ${savedLoans.length}');
+
+      print('Reading users...');
       final savedUsers = await openedJSON.readUsers();
+      print('Users loaded: ${savedUsers.length}');
 
       if (!mounted) return;
       setState(() {
@@ -266,12 +275,66 @@ class _LoanDeskState extends State<LoanDesk> {
       itemBuilder: (context, index) {
         var loan = loans[index];
         return Card(
-          child: ListTile(
-            title: Text(equipment[loan.itemId] ?? loan.itemId),
-            subtitle: Text('Due ${formatDueTime(loan.dueDateTime)}'),
-            trailing: TextButton(
-              onPressed: saving ? null : () => returnLoan(loan),
-              child: const Text('Return'),
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        equipment[loan.itemId] ?? loan.itemId,
+                        style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: getOverdue(loan.dueDateTime) ? Colors.red : Colors.green,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Text(
+                        getOverdue(loan.dueDateTime) ? 'Overdue' : 'Active',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+
+                Text(loan.itemId),
+                const SizedBox(height: 6),
+
+                Text('User: ${getUserName(loan.userId)}'),
+                const SizedBox(height: 6),
+
+                Text('Due: ${formatDueTime(loan.dueDateTime)}'),
+
+                const Divider(),
+
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    TextButton(
+                      onPressed: null,
+                      child: const Text('View Photo'),
+                    ),
+                    FilledButton(
+                      onPressed: saving ? null : () => returnLoan(loan),
+                      child: const Text('Return'),
+                    ),
+                  ],
+                ),
+              ],
             ),
           ),
         );
@@ -402,4 +465,19 @@ class _LoanDeskState extends State<LoanDesk> {
     final time = formats.formatTimeOfDay(TimeOfDay.fromDateTime(dt));
     return '$date at $time';
   }
+
+  String getUserName(String userId) {
+    for (var user in users) {
+      if (user.id == userId) {
+        return user.name;
+      }
+    }
+
+    return 'Unknown user';
+  }
+
+  bool getOverdue(DateTime dt) {
+    return dt.isBefore(DateTime.now());
+  }
 }
+
