@@ -1,4 +1,3 @@
-import 'package:equipment_loan_v1_starter_app/json_functions/json_load_save.dart';
 import 'package:equipment_loan_v1_starter_app/model/loan.dart';
 import 'package:equipment_loan_v1_starter_app/model/user.dart';
 import 'package:material_ui/material_ui.dart';
@@ -7,6 +6,8 @@ import 'package:image_picker/image_picker.dart';
 import 'package:battery_plus/battery_plus.dart';
 import 'package:path_provider/path_provider.dart';
 import 'services/notification_service.dart';
+import 'package:hive_flutter/hive_flutter.dart';
+import 'database/hive_storage.dart';
 
 var equipment = <String, String>{
   'ACM-01': 'Action Camera',
@@ -20,6 +21,8 @@ var equipment = <String, String>{
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
+  //initialise Hive db and notifications before the main app
+  await Hive.initFlutter();
   await NotificationService.init();
 
   runApp(const MainApp());
@@ -57,7 +60,7 @@ class _LoanDeskState extends State<LoanDesk> {
   var largeCatalogue = true;
 
   int screen = 0;
-  JSONLoadSave? jsonLoadSave;
+  HiveStorage? hiveStorage;
   bool saving = false;
   List<Loan> loans = [];
   List<User> users = [];
@@ -76,39 +79,40 @@ class _LoanDeskState extends State<LoanDesk> {
 
   Future<void> load() async {
     try {
-      print('Opening JSON file...');
-      final openedJSON = await JSONLoadSave.open();
+      final storage = await HiveStorage.open();
 
-      print('Reading loans...');
-      final savedLoans = await openedJSON.read();
-      print('Loans loaded: ${savedLoans.length}');
+      print('Database path: ${storage.box.path}');
+      print('Raw loans: ${storage.box.get('loans')}');
+      print('Raw users: ${storage.box.get('users')}');
 
-      print('Reading users...');
-      final savedUsers = await openedJSON.readUsers();
-      print('Users loaded: ${savedUsers.length}');
+      final loadedLoans = storage.read();
+      print('Loaded loans: ${loadedLoans.length}');
+
+      final loadedUsers = storage.readUsers();
+      print('Loaded users: ${loadedUsers.length}');
 
       if (!mounted) return;
-      setState(() {
-        jsonLoadSave = openedJSON;
-        print(savedLoans);
-        loans = savedLoans;
-        users = savedUsers;
-      });
-    } catch (e) {
-      print('Error saving loans: $e');
 
+      setState(() {
+        hiveStorage = storage;
+        loans = loadedLoans;
+        users = loadedUsers;
+      });
+    } catch (e, stackTrace) {
+      print('Error saving loans: $e');
+      print(stackTrace);
       if (!mounted) return;
       //setState(() => loadError = 'Could not open saved loans.');
     }
   }
 
   Future<void> save(List<Loan> updated) async {
-    if (jsonLoadSave == null || saving) return;
+    if (hiveStorage == null || saving) return;
 
     setState(() => saving = true);
 
     try {
-      await jsonLoadSave!.write(updated);
+      await hiveStorage!.write(updated);
 
       if (!mounted) return;
 
@@ -184,9 +188,28 @@ class _LoanDeskState extends State<LoanDesk> {
         ),
         actions: [
           TextButton(
-            onPressed: () {
-              setState(() => users.add(User(id: generatedId, name: name))); //add the name and id to users
-              Navigator.pop(context);
+            onPressed: () async {
+              if (name.trim().isEmpty || hiveStorage == null) return;
+
+              //add the User to a local array with all the other users
+              final updatedUsers = [
+                ...users,
+                User(id: generatedId, name: name.trim()),
+              ];
+
+              //actually write the users in the hive db
+              await hiveStorage!.writeUsers(updatedUsers);
+
+              if (!mounted) return;
+
+              //update users state so list can be refreshed
+              setState(() {
+                users = updatedUsers;
+              });
+
+              if (context.mounted) {
+                Navigator.pop(context);
+              }
             },
             child: const Text('Add'),
           ),
@@ -302,7 +325,7 @@ class _LoanDeskState extends State<LoanDesk> {
             ),
 
             trailing: TextButton(
-              onPressed: saving || jsonLoadSave == null || isOnLoan(item.key)
+              onPressed: saving || hiveStorage == null || isOnLoan(item.key)
                   ? null
                   : () => borrowDialog(item.key),
               child: const Text('Borrow'),

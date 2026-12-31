@@ -13,8 +13,8 @@ class User {
   });
 
   factory User.fromJson(Map<String, dynamic> json) => User.load(
-    id: json['loanId'] as String,
-    name: json['itemId'] as String,
+    id: json['id'] as String,
+    name: json['name'] as String,
   );
 
   Map<String, Object> toJson() => {
