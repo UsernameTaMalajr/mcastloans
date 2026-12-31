@@ -6,6 +6,7 @@ import 'dart:io';
 import 'package:image_picker/image_picker.dart';
 import 'package:battery_plus/battery_plus.dart';
 import 'package:path_provider/path_provider.dart';
+import 'services/notification_service.dart';
 
 var equipment = <String, String>{
   'ACM-01': 'Action Camera',
@@ -16,7 +17,11 @@ var equipment = <String, String>{
   'GIM-01': 'Handheld gimbal',
 };
 
-void main() {
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  await NotificationService.init();
+
   runApp(const MainApp());
 }
 
@@ -138,6 +143,15 @@ class _LoanDeskState extends State<LoanDesk> {
       photoPath: photoPath
     );
     await save([...loans, loan]);
+
+    //schedule the notfications
+    if (loans.any((entry) => entry.loanId == loan.loanId)) {
+      await NotificationService.scheduleReminder(
+        equipment.keys.toList().indexOf(itemId),
+        equipment[itemId] ?? itemId,
+        loan.dueDateTime,
+      );
+    }
   }
 
   void addUser() {
@@ -261,6 +275,13 @@ class _LoanDeskState extends State<LoanDesk> {
   Future<void> returnLoan(Loan loan) async {
     if (saving) return;
     await save(loans.where((entry) => entry.itemId != loan.itemId).toList());
+
+    //cancel the schedule for that loan
+    if (!isOnLoan(loan.itemId)) {
+      await NotificationService.cancelReminder(
+        equipment.keys.toList().indexOf(loan.itemId),
+      );
+    }
   }
 
   Widget buildCatalogue() {
