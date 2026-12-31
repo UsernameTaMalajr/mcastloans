@@ -28,26 +28,55 @@ void main() async {
   runApp(const MainApp());
 }
 
-class MainApp extends StatelessWidget {
+class MainApp extends StatefulWidget {
   const MainApp({super.key});
+
+  @override
+  State<MainApp> createState() => _MainAppState();
+}
+
+class _MainAppState extends State<MainApp> {
+  bool darkMode = true;
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'MCAST Equipment Loan Administration',
       debugShowCheckedModeBanner: false,
+
       theme: ThemeData(
         colorSchemeSeed: Colors.deepPurple,
-        brightness:
-            Brightness.dark, // dark theme base on the colour seed deepPurple
+        brightness: Brightness.light,
       ),
-      home: LoanDesk(),
+
+      darkTheme: ThemeData(
+        colorSchemeSeed: Colors.deepPurple,
+        brightness: Brightness.dark,
+      ),
+
+      themeMode: darkMode ? ThemeMode.dark : ThemeMode.light,
+
+      home: LoanDesk(
+        darkMode: darkMode,
+        onThemeChanged: (value) {
+          setState(() {
+            darkMode = value;
+          });
+        },
+      ),
     );
   }
 }
 
 class LoanDesk extends StatefulWidget {
-  const LoanDesk({super.key});
+  final bool darkMode;
+  final ValueChanged<bool> onThemeChanged;
+
+  const LoanDesk({
+    super.key,
+    required this.darkMode,
+    required this.onThemeChanged,
+  });
 
   @override
   State<LoanDesk> createState() {
@@ -81,15 +110,8 @@ class _LoanDeskState extends State<LoanDesk> {
     try {
       final storage = await HiveStorage.open();
 
-      print('Database path: ${storage.box.path}');
-      print('Raw loans: ${storage.box.get('loans')}');
-      print('Raw users: ${storage.box.get('users')}');
-
-      final loadedLoans = storage.read();
-      print('Loaded loans: ${loadedLoans.length}');
-
-      final loadedUsers = storage.readUsers();
-      print('Loaded users: ${loadedUsers.length}');
+      final loadedLoans = storage.read(); //read the laons
+      final loadedUsers = storage.readUsers(); //read the users
 
       if (!mounted) return;
 
@@ -98,9 +120,8 @@ class _LoanDeskState extends State<LoanDesk> {
         loans = loadedLoans;
         users = loadedUsers;
       });
-    } catch (e, stackTrace) {
+    } catch (e) {
       print('Error saving loans: $e');
-      print(stackTrace);
       if (!mounted) return;
       //setState(() => loadError = 'Could not open saved loans.');
     }
@@ -112,7 +133,7 @@ class _LoanDeskState extends State<LoanDesk> {
     setState(() => saving = true);
 
     try {
-      await hiveStorage!.write(updated);
+      await hiveStorage!.write(updated); //update the loans in the hive storage 
 
       if (!mounted) return;
 
@@ -493,7 +514,6 @@ class _LoanDeskState extends State<LoanDesk> {
                   style: TextStyle(
                     fontSize: 24,
                     fontWeight: FontWeight.bold,
-                    color: Colors.white,
                   ),
                 ),
               ),
@@ -523,6 +543,15 @@ class _LoanDeskState extends State<LoanDesk> {
                   setState(() => screen = 2);
                   Navigator.pop(context);
                 },
+              ),
+              const Spacer(),
+              const Divider(),
+
+              SwitchListTile(
+                title: const Text('Dark mode'),
+                secondary: const Icon(Icons.dark_mode),
+                value: widget.darkMode,
+                onChanged: widget.onThemeChanged,
               ),
             ],
           ),
