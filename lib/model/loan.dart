@@ -8,20 +8,23 @@ class Loan {
   final DateTime borrowedDateTime;
   final DateTime dueDateTime;
   final String userId;
+  final String? photoPath;
 
   Loan.load({
     required this.loanId,
     required this.borrowedDateTime,
     required this.dueDateTime,
     required this.itemId,
-    required this.userId
+    required this.userId,
+    this.photoPath
   });
 
   Loan({
     required this.borrowedDateTime,
     required this.dueDateTime,
     required this.itemId,
-    required this.userId
+    required this.userId,
+    this.photoPath
   }) : loanId = _uuid.v4();
 
   factory Loan.fromJson(Map<String, dynamic> json) => Loan.load(
@@ -29,14 +32,16 @@ class Loan {
     itemId: json['itemId'] as String,
     borrowedDateTime: DateTime.parse(json['borrowedDateTime'] as String),
     dueDateTime: DateTime.parse(json['dueDateTime'] as String),
-    userId: json['UserId'] as String
+    userId: (json['userId'] ?? json['UserId']) as String,
+    photoPath: json['photoPath'] as String?,
   );
 
-  Map<String, Object> toJson() => {
+  Map<String, Object?> toJson() => {
     'loanId': loanId,
     'itemId': itemId,
     'borrowedDateTime': borrowedDateTime.toString(),
     'dueDateTime': dueDateTime.toString(),
-    'userId': userId
+    'userId': userId,
+    'photoPath': photoPath.toString()
   };
 }

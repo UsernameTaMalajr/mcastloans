@@ -2,6 +2,10 @@ import 'package:equipment_loan_v1_starter_app/json_functions/json_load_save.dart
 import 'package:equipment_loan_v1_starter_app/model/loan.dart';
 import 'package:equipment_loan_v1_starter_app/model/user.dart';
 import 'package:material_ui/material_ui.dart';
+import 'dart:io';
+import 'package:image_picker/image_picker.dart';
+import 'package:battery_plus/battery_plus.dart';
+import 'package:path_provider/path_provider.dart';
 
 var equipment = <String, String>{
   'ACM-01': 'Action Camera',
@@ -123,7 +127,7 @@ class _LoanDeskState extends State<LoanDesk> {
     }
   }
 
-  Future<void> borrow(String itemId, String userId) async {
+  Future<void> borrow(String itemId, String userId, String? photoPath,) async {
     // if (saving || isOnLoan(itemId)) return;
     final borrowedDateTime = DateTime.now();
     final loan = Loan(
@@ -131,6 +135,7 @@ class _LoanDeskState extends State<LoanDesk> {
       userId: userId,
       borrowedDateTime: borrowedDateTime,
       dueDateTime: borrowedDateTime.add(const Duration(hours: 48)),
+      photoPath: photoPath
     );
     await save([...loans, loan]);
   }
@@ -178,6 +183,7 @@ class _LoanDeskState extends State<LoanDesk> {
 
   void borrowDialog(String itemId) {
     User? selectedUser;
+    String? photoPath;
 
     showDialog(
       context: context,
@@ -201,7 +207,9 @@ class _LoanDeskState extends State<LoanDesk> {
             Padding(
               padding: EdgeInsets.fromLTRB(12,30,12,12),
               child: ElevatedButton.icon(
-                onPressed: () {},
+                onPressed: () async {
+                  photoPath = await takePhoto();
+                },
                 icon: const Icon(Icons.camera_alt),
                 label: const Text('Take photo'),
               ),
@@ -238,7 +246,7 @@ class _LoanDeskState extends State<LoanDesk> {
                 return;
               }
 
-              borrow(itemId, selectedUser!.id);
+              borrow(itemId, selectedUser!.id, photoPath);
               Navigator.pop(context);
             },
             child: const Text('Borrow'),
@@ -344,7 +352,9 @@ class _LoanDeskState extends State<LoanDesk> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     TextButton(
-                      onPressed: null,
+                      onPressed: loan.photoPath == null
+                        ? null
+                        : () => viewPhoto(loan.photoPath!),
                       child: const Text('View Photo'),
                     ),
                     FilledButton(
@@ -497,6 +507,58 @@ class _LoanDeskState extends State<LoanDesk> {
 
   bool getOverdue(DateTime dt) {
     return dt.isBefore(DateTime.now());
+  }
+
+  //fucnction to check battery level and take pictures before item is borrowed
+  Future<String?> takePhoto() async {
+    final batteryLevel = await Battery().batteryLevel;
+    //check battery level
+    if (batteryLevel < 15) {
+      if (!mounted) return null;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Battery too low to use the camera.'),
+        ),
+      );
+
+      return null;
+    }
+
+    final photo = await ImagePicker().pickImage(
+      source: ImageSource.camera,
+    );
+
+    if (photo == null) return null;
+
+    //saves in the documents directiory so it canbe loaded from the local storage of device
+    final directory = await getApplicationDocumentsDirectory();
+
+    final savedPhoto = await File(photo.path).copy(
+      '${directory.path}/${DateTime.now().millisecondsSinceEpoch}.jpg',
+    );
+
+    return savedPhoto.path;
+  }
+
+  //function to open a dialog to view the photo when the user clicks, the view photo button
+  void viewPhoto(String photoPath) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Equipment condition before borrowing'),
+        content: Image.file(
+          File(photoPath),
+          fit: BoxFit.contain,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
+    );
   }
 }
 
