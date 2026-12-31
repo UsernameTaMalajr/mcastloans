@@ -1,5 +1,3 @@
-import 'dart:ffi';
-
 import 'package:equipment_loan_v1_starter_app/json_functions/json_load_save.dart';
 import 'package:equipment_loan_v1_starter_app/model/loan.dart';
 import 'package:equipment_loan_v1_starter_app/model/user.dart';
@@ -217,7 +215,28 @@ class _LoanDeskState extends State<LoanDesk> {
           ),
           TextButton(
             onPressed: () {
-              if (selectedUser == null) return;
+              //do not allow the user to be null
+              if (selectedUser == null){
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('A user must be selected'),
+                  ),
+                );
+
+                return;
+              } 
+
+              //get how many loans the user has
+              int activeLoans = loans.where((loan) => loan.userId == selectedUser!.id).length;
+
+              if (activeLoans >= 2) { //if user has more than 2 loans, return
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('User already has 2 active loans.'),
+                  ),
+                );
+                return;
+              }
 
               borrow(itemId, selectedUser!.id);
               Navigator.pop(context);

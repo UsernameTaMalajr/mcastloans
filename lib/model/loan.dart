@@ -29,7 +29,7 @@ class Loan {
     itemId: json['itemId'] as String,
     borrowedDateTime: DateTime.parse(json['borrowedDateTime'] as String),
     dueDateTime: DateTime.parse(json['dueDateTime'] as String),
-    userId: json['userId'] as String
+    userId: json['UserId'] as String
   );
 
   Map<String, Object> toJson() => {
@@ -37,6 +37,6 @@ class Loan {
     'itemId': itemId,
     'borrowedDateTime': borrowedDateTime.toString(),
     'dueDateTime': dueDateTime.toString(),
-    'UserId': userId
+    'userId': userId
   };
 }
